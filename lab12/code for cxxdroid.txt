@@ -1,0 +1,80 @@
+#define N 5
+#include<stdio.h>
+#include<stdlib.h>
+
+typedef struct{
+    double *data;
+    size_t size;
+} arr_t;
+
+size_t my_strlen(const char *str)
+{
+    size_t len = 0;
+    asm volatile(
+       "mov X0, %1\n" 
+       "mov W1, 0\n" 
+       "loop: LDRB W5, [X0], #1\n" 
+       "cbnz W5, loop\n"
+       "sub x0, x0, %1\n"
+       "sub x0, x0, #1\n" 
+       "mov %0, X0\n"
+        : "=r" (len) 
+        : "r" (str)
+        : "r0", "r1", "r2"); 
+    return len;
+}
+
+void arr_add(arr_t *arr1, arr_t *arr2, arr_t *res)
+{
+   double *p1 = arr1->data; 
+   double *p2 = arr2->data;
+   double *p_res= res->data;
+   for (int i = 0; i < arr1->size; i+=2) { 
+         asm volatile( 
+              "ld1 {v0.2d}, [%0]\n"
+              "ld1 {v1.2d}, [%1]\n" 
+              "fadd v2.2d, v0.2d, v1.2d\n" 
+              "st1 {v2.2d}, [%2]\n"
+              :
+              : "r"(&p1[i]), "r" (&p2[i]), "r" (&p_res[i])
+              : "v0", "v1", "v2");
+}
+
+if (arr1->size % 2 != 0) 
+{
+     asm volatile(
+         "ldr d0, [%0] \n"
+         "ldr d1, [%1] \n"
+         "fadd d2, d0, d1\n"
+         "str d2, [%2] \n" 
+         : 
+         :"r"(p1), "r"(p2), "r" (p_res) 
+         : "v0", "v1", "v2");
+   }
+}
+
+void arr_print(const arr_t *arr)
+{
+   for(int i = 0; i < arr->size;++i)
+       printf("%lf ",arr->data[i]);
+   printf("\n");
+}
+
+int main(void)
+{
+    char *str = "mdpl lab12";
+    printf("Example: %s\n", str);
+    printf("%zu", my_strlen(str));
+    double d1[N] = {1.0, 2.0, 3.0, 4.0, 5.0};
+    double d2[N] = {1.0, 2.0, 3.0, 4.0, 5.0};
+    double _res[N];
+    
+    arr_t _1 = {d1, N};
+    arr_t _2 = {d2, N};
+    arr_t res = {_res, N};
+    arr_print(&_1);
+    arr_print(&_2);
+    arr_add(&_1, &_2, &res);
+    arr_print(&res);
+    return 0;
+}

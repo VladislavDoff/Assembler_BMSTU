@@ -1,0 +1,1 @@
+https://github.com/Danilado/IU7-ASM/blob/main/lab_10/main.nasm
